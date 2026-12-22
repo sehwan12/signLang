@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f3f3f0;
+  --surface: #fafaf8;
+  --surface-muted: #eae9e4;
+  --line: #d4d3ce;
+  --line-strong: #141413;
+  --ink: #141413;
+  --ink-muted: #5c5b56;
+  --accent: #e1560d;
+  --accent-hover: #c54808;
+  --accent-soft: #fdeee6;
+  --danger: #b91c1c;
+
+  /* Strict 3-step body type scale (>= 13px everywhere) */
+  --text-heading: 1.375rem; /* 22px */
+  --text-body: 0.9375rem;   /* 15px */
+  --text-sm: 0.8125rem;     /* 13px */
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard Variable", "Pretendard", "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: var(--text-body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  select,
+  input {
+    font-family: inherit;
+  }
+}
+
+.font-display {
+  font-family: "Space Grotesk", "Pretendard Variable", "Pretendard", sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile industrial hairline range slider */
+input[type="range"].te-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].te-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+input[type="range"].te-slider::-webkit-slider-thumb:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+input[type="range"].te-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
