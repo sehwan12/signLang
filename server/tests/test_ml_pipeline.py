@@ -130,6 +130,11 @@ def test_api_endpoints():
     w = r_weights.json()
     assert w["input_dim"] in (LEGACY_DIM, ENHANCED_DIM)
     assert len(w["mlp"]["coefs"]) >= 2
+    assert "class_stats" in w and len(w["class_stats"]) == len(w["classes"])
+    sample_stat = next(iter(w["class_stats"].values()))
+    assert len(sample_stat["mean"]) == w["input_dim"]
+    assert len(sample_stat["std"]) == w["input_dim"]
+    assert all(s > 0 for s in sample_stat["std"])
 
     r_corr = client.post("/api/correct", json={"text": "  안녕   하세요  "})
     assert r_corr.status_code == 200

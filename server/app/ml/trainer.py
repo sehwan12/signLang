@@ -130,6 +130,19 @@ def train_and_export(
     mlp: MLPClassifier = pipe.named_steps["mlp"]
     train_acc = round(float(accuracy_score(y, pipe.predict(X))), 4)
 
+    # Compute per-class feature centroids and standard deviations for explainable posture coaching
+    class_stats: Dict[str, Dict[str, Any]] = {}
+    for cls_id in mlp.classes_.tolist():
+        cls_int = int(cls_id)
+        cls_X = X[y == cls_int]
+        cls_mean = np.mean(cls_X, axis=0)
+        cls_std = np.maximum(np.std(cls_X, axis=0), 1e-3)
+        class_stats[str(cls_int)] = {
+            "count": int(len(cls_X)),
+            "mean": [round(float(v), 6) for v in cls_mean.tolist()],
+            "std": [round(float(v), 6) for v in cls_std.tolist()],
+        }
+
     payload: Dict[str, Any] = {
         "version": datetime.now(timezone.utc).isoformat(),
         "feature_mode": selected_mode,
@@ -139,6 +152,7 @@ def train_and_export(
             LABEL_BY_ID[int(c)].symbol if int(c) in LABEL_BY_ID else str(c)
             for c in mlp.classes_.tolist()
         ],
+        "class_stats": class_stats,
         "scaler": {
             "mean": [round(float(v), 6) for v in scaler.mean_.tolist()],
             "scale": [round(float(v), 6) for v in scaler.scale_.tolist()],
@@ -176,7 +190,9 @@ def load_or_bootstrap_weights(
 ) -> Dict[str, Any]:
     """Load existing model_weights.json or train an initial model automatically."""
     if weights_path.exists():
-        return json.loads(weights_path.read_text(encoding="utf-8"))
+        data = json.loads(weights_path.read_text(encoding="utf-8"))
+        if "class_stats" in data and data["class_stats"]:
+            return data
     return train_and_export(
         mode="auto",
         legacy_path=legacy_path,
