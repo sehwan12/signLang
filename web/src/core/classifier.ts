@@ -8,12 +8,19 @@ import {
   type HandLandmarks,
 } from "./features";
 
+export interface ClassStat {
+  count: number;
+  mean: number[];
+  std: number[];
+}
+
 export interface ModelWeights {
   version: string;
   feature_mode: "legacy15" | "enhanced94";
   input_dim: number;
   classes: number[];
   class_symbols: string[];
+  class_stats?: Record<string, ClassStat>;
   scaler: {
     mean: number[];
     scale: number[];

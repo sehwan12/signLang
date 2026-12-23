@@ -29,7 +29,8 @@ export interface UseHandTrackerReturn {
 }
 
 export function useHandTracker(
-  onFrame: (frame: FrameData) => void
+  onFrame: (frame: FrameData) => void,
+  highlightJointsRef?: React.RefObject<number[]>
 ): UseHandTrackerReturn {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -138,17 +139,24 @@ export function useHandTracker(
                   ctx.lineTo(lms[b].x * canvas.width, lms[b].y * canvas.height);
                   ctx.stroke();
                 }
+                const highlighted = new Set(highlightJointsRef?.current ?? []);
                 for (let i = 0; i < lms.length; i++) {
                   const isTip = i === 4 || i === 8 || i === 12 || i === 16 || i === 20;
-                  ctx.fillStyle = isTip ? "#e1560d" : "#fafaf8";
+                  const isDeviant = highlighted.has(i);
+                  const cx = lms[i].x * canvas.width;
+                  const cy = lms[i].y * canvas.height;
+
+                  if (isDeviant) {
+                    ctx.strokeStyle = "#e1560d";
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+                    ctx.stroke();
+                  }
+
+                  ctx.fillStyle = isDeviant || isTip ? "#e1560d" : "#fafaf8";
                   ctx.beginPath();
-                  ctx.arc(
-                    lms[i].x * canvas.width,
-                    lms[i].y * canvas.height,
-                    isTip ? 5 : 3.5,
-                    0,
-                    Math.PI * 2
-                  );
+                  ctx.arc(cx, cy, isDeviant ? 5.5 : isTip ? 5 : 3.5, 0, Math.PI * 2);
                   ctx.fill();
                 }
               }
