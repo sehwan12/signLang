@@ -1,17 +1,49 @@
-import { useState } from "react";
-import { BookOpen } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BookOpen, Eye, EyeOff } from "lucide-react";
 import { getSignGuide } from "../core/signGuides";
 
 interface SignGuideCardProps {
   symbol: string;
   compact?: boolean;
+  defaultCollapsed?: boolean;
 }
 
-export function SignGuideCard({ symbol, compact = false }: SignGuideCardProps) {
+export function SignGuideCard({
+  symbol,
+  compact = false,
+  defaultCollapsed = false,
+}: SignGuideCardProps) {
   const [showFullChart, setShowFullChart] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
   const guide = getSignGuide(symbol);
 
+  useEffect(() => {
+    setIsCollapsed(defaultCollapsed);
+  }, [symbol, defaultCollapsed]);
+
   if (!guide) return null;
+
+  if (isCollapsed) {
+    return (
+      <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--bg)] px-4 py-3 sm:px-6">
+        <div className="flex items-baseline gap-2.5">
+          <span className="font-display text-2xl font-bold text-[var(--ink)]">
+            {guide.symbol}
+          </span>
+          <span className="text-[var(--text-sm)] text-[var(--ink-muted)]">
+            {guide.name} · 힌트 없이 먼저 만들어 보세요
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsCollapsed(false)}
+          className="inline-flex items-center gap-1.5 text-[var(--text-sm)] font-semibold text-[var(--accent)] underline underline-offset-4 transition-opacity duration-150 hover:opacity-75"
+        >
+          <Eye className="h-3.5 w-3.5" /> 힌트 보기
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="border-b border-[var(--line)] bg-[var(--bg)]">
@@ -53,14 +85,26 @@ export function SignGuideCard({ symbol, compact = false }: SignGuideCardProps) {
             팁: {guide.tip}
           </p>
 
-          <button
-            type="button"
-            onClick={() => setShowFullChart((v) => !v)}
-            className="mt-2 inline-flex items-center gap-1.5 text-[var(--text-sm)] font-medium text-[var(--ink)] underline underline-offset-4 transition-opacity duration-150 hover:opacity-70"
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            {showFullChart ? "전체 수어 표 닫기" : "전체 수어 표 보기"}
-          </button>
+          <div className="mt-2 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setShowFullChart((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-[var(--text-sm)] font-medium text-[var(--ink)] underline underline-offset-4 transition-opacity duration-150 hover:opacity-70"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              {showFullChart ? "전체 수어 표 닫기" : "전체 수어 표 보기"}
+            </button>
+
+            {defaultCollapsed && (
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(true)}
+                className="inline-flex items-center gap-1 text-[var(--text-sm)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              >
+                <EyeOff className="h-3.5 w-3.5" /> 힌트 숨기기
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

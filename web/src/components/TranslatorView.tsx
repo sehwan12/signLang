@@ -36,6 +36,8 @@ const QUICK_JAMO = [
 export function TranslatorView({ weights }: TranslatorViewProps) {
   const automataRef = useRef(new HangulAutomata({ doubleConsonantShortcut: true }));
   const gateRef = useRef(new HoldToCommitGate());
+  const lastHudPushRef = useRef(0);
+  const emaConfRef = useRef(0);
 
   const [text, setText] = useState("");
   const [composing, setComposing] = useState("");
@@ -103,7 +105,11 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
           confidenceThreshold,
           velocityThreshold,
         });
-        setHud({ pred: null, gate });
+        emaConfRef.current = 0;
+        if (frame.timestampMs - lastHudPushRef.current >= 120) {
+          lastHudPushRef.current = frame.timestampMs;
+          setHud({ pred: null, gate });
+        }
         return;
       }
 
@@ -115,10 +121,22 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
         velocityThreshold,
       });
 
+      emaConfRef.current =
+        emaConfRef.current === 0
+          ? pred.confidence
+          : 0.2 * pred.confidence + 0.8 * emaConfRef.current;
+
       if (gate.committedSymbol) {
         commitSymbol(gate.committedSymbol);
+        lastHudPushRef.current = frame.timestampMs;
+        setHud({ pred: { ...pred, confidence: emaConfRef.current }, gate });
+        return;
       }
-      setHud({ pred, gate });
+
+      if (frame.timestampMs - lastHudPushRef.current >= 120) {
+        lastHudPushRef.current = frame.timestampMs;
+        setHud({ pred: { ...pred, confidence: emaConfRef.current }, gate });
+      }
     },
     [
       classifier,
