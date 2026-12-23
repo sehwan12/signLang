@@ -1,0 +1,11 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/((?!api/|guides/|assets/|model_weights\\.json).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
