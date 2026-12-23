@@ -18,7 +18,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|guides/|assets/|model_weights\\.json|favicon\\.svg|site\\.webmanifest).*)",
+      "source": "/((?!api/|guides/|assets/|model_weights\\.json|favicon\\.(?:ico|svg|png)|apple-touch-icon\\.png|icon-(?:192|512)\\.png|site\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ]
