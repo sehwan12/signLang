@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import { ShieldCheck, Trash2 } from "lucide-react";
 import { api } from "./core/api";
+import { clearCalibrationProfile } from "./core/calibration";
 import type { ModelWeights } from "./core/classifier";
+import { resetLearningProgress } from "./core/drills";
 import { CoachView } from "./components/CoachView";
 import { DataStudioView } from "./components/DataStudioView";
 import { TranslatorView } from "./components/TranslatorView";
@@ -17,6 +20,8 @@ export function App() {
   const [tab, setTab] = useState<Tab>("translate");
   const [weights, setWeights] = useState<ModelWeights | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showPrivacy, setShowPrivacy] = useState(false);
+  const [clearedNotice, setClearedNotice] = useState(false);
 
   const loadWeights = useCallback(async () => {
     try {
@@ -35,6 +40,13 @@ export function App() {
   useEffect(() => {
     void loadWeights();
   }, [loadWeights]);
+
+  const handleClearAllLocalData = async () => {
+    await clearCalibrationProfile();
+    resetLearningProgress();
+    setClearedNotice(true);
+    window.setTimeout(() => setClearedNotice(false), 3000);
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col overflow-x-hidden">
@@ -151,6 +163,61 @@ export function App() {
           <DataStudioView onModelUpdated={loadWeights} />
         )}
       </main>
+
+      {/* Privacy & Security Footer Strip */}
+      <footer className="border-t border-[var(--line)] bg-[var(--bg)]">
+        <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-[var(--text-sm)]">
+            <div className="flex items-center gap-2 text-[var(--ink-muted)]">
+              <ShieldCheck className="h-4 w-4 text-[var(--ink)]" />
+              <span>카메라 영상은 브라우저 안에서만 처리되며 외부로 전송되지 않습니다.</span>
+            </div>
+            <button
+              onClick={() => setShowPrivacy((v) => !v)}
+              className="font-medium text-[var(--ink)] underline underline-offset-4 transition-opacity duration-150 hover:opacity-70"
+            >
+              {showPrivacy ? "안내 닫기" : "개인정보 및 보안 안내"}
+            </button>
+          </div>
+
+          {showPrivacy && (
+            <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[var(--line)] pt-4 text-[var(--text-sm)] sm:grid-cols-3">
+              <div>
+                <div className="font-semibold text-[var(--ink)]">1. 카메라 영상 비전송</div>
+                <p className="mt-1 text-[var(--ink-muted)]">
+                  손 인식은 기기 내 브라우저(WebAssembly)에서 직접 실행됩니다. 웹캠 영상·얼굴·배경은 서버에 전송되거나 저장되지 않습니다.
+                </p>
+              </div>
+              <div>
+                <div className="font-semibold text-[var(--ink)]">2. 로컬 기기 저장</div>
+                <p className="mt-1 text-[var(--ink-muted)]">
+                  내 손 맞춤 보정 값과 5단계 학습 진도는 현재 브라우저(IndexedDB · localStorage)에만 보관되며 아래 버튼으로 즉시 삭제할 수 있습니다.
+                </p>
+              </div>
+              <div>
+                <div className="font-semibold text-[var(--ink)]">3. 문장 교정 및 권한 제한</div>
+                <p className="mt-1 text-[var(--ink-muted)]">
+                  문장 자동 교정 버튼을 누른 경우에만 텍스트가 교정 API로 전송되며 서버에 기록되지 않습니다. 마이크와 위치 권한은 원천 차단되어 있습니다.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3 sm:col-span-3">
+                <button
+                  onClick={handleClearAllLocalData}
+                  className="inline-flex items-center gap-1.5 font-medium text-[var(--danger)] underline underline-offset-4 hover:opacity-75"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> 이 기기에 저장된 보정·진도 데이터 모두 삭제
+                </button>
+                {clearedNotice && (
+                  <span className="font-medium text-[var(--accent)]">
+                    이 기기에 저장된 모든 로컬 데이터를 삭제했습니다.
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </footer>
     </div>
   );
 }

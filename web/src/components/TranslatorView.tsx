@@ -520,6 +520,9 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
                 </button>
               </div>
             </div>
+            <p className="mt-2.5 text-[var(--text-sm)] text-[var(--ink-muted)]">
+              문장 자동 교정 시 입력한 텍스트가 교정 서버로 전송될 수 있습니다. 민감한 개인정보 입력에 주의해 주세요.
+            </p>
           </div>
         </div>
 

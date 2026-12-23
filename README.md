@@ -122,9 +122,15 @@ npm run dev
 # Backend ML & API 테스트 (5 tests)
 cd server && .venv/bin/pytest -v
 
-# Frontend 한글 오토마타, 피처 추출, 추론기 테스트 (10 tests) 및 프로덕션 빌드
+# Frontend 한글 오토마타, 피처 추출, 추론기, 코치·안정화 테스트 (16 tests) 및 프로덕션 빌드
 cd web && npm test && npm run build
 ```
+
+### 2.5 개인정보 보호 및 보안 설계
+- **웹캠 영상 외부 비전송 (On-Device Vision)**: `@mediapipe/tasks-vision`이 브라우저 내부(WebAssembly/WebGL)에서 실행되어 웹캠 영상·얼굴·배경은 서버나 외부로 전송·저장되지 않습니다.
+- **로컬 기기 저장 및 즉시 삭제**: 개인 손 맞춤 보정(`IndexedDB`)과 5단계 학습 진도(`localStorage`)는 사용자 브라우저에만 저장되며, 앱 하단 **개인정보 및 보안 안내**에서 원클릭으로 전체 삭제할 수 있습니다.
+- **문장 교정 API 보호**: `/api/correct`는 최대 1,000자 입력 제한, 8초 타임아웃, `Cache-Control: no-store` 및 사용자 문장 미로깅 정책을 적용하며, UI에서 외부 전송 가능성을 사전 고지합니다.
+- **HTTP 보안 헤더 (`web/vercel.json`) 및 CORS 제한 (`server/app/main.py`)**: `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`을 적용하고 FastAPI CORS를 화이트리스트(`ALLOWED_ORIGINS`)로 제한합니다.
 
 ---
 

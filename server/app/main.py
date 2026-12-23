@@ -1,6 +1,7 @@
 """FastAPI application for SignLang v2."""
 from __future__ import annotations
 
+import os
 from typing import List, Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,12 +22,19 @@ app = FastAPI(
     description="Korean Sign Language (Fingerspelling) Training, Weights & Text Correction API",
 )
 
+_default_origins = "http://localhost:5173,http://127.0.0.1:5173"
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", _default_origins).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
 
 
@@ -40,7 +48,7 @@ class TrainRequest(BaseModel):
 
 
 class CorrectRequest(BaseModel):
-    text: str = Field(..., max_length=2000)
+    text: str = Field(..., max_length=1000)
 
 
 @app.get("/api/health")

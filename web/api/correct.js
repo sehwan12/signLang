@@ -1,17 +1,27 @@
+const MAX_TEXT_LENGTH = 1000;
+
 function ruleBasedCleanup(text) {
   return String(text || "")
+    .slice(0, MAX_TEXT_LENGTH)
     .replace(/\s+/g, " ")
     .trim()
     .replace(/\s+([,.?!])/g, "$1");
 }
 
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method Not Allowed" });
     return;
   }
 
   const rawText = typeof req.body?.text === "string" ? req.body.text : "";
+  if (rawText.length > MAX_TEXT_LENGTH) {
+    res.status(400).json({ error: `문장은 최대 ${MAX_TEXT_LENGTH}자까지 교정할 수 있습니다.` });
+    return;
+  }
+
   const base = ruleBasedCleanup(rawText);
   if (!base) {
     res.status(200).json({ original: rawText, corrected: "", provider: "rule" });
@@ -36,6 +46,7 @@ export default async function handler(req, res) {
     const resp = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.1, maxOutputTokens: 256 },
@@ -54,7 +65,7 @@ export default async function handler(req, res) {
       }
     }
   } catch {
-    // Fallback cleanly to rule-based cleanup
+    // Fallback cleanly to rule-based cleanup without logging user text
   }
 
   res.status(200).json({
