@@ -11,6 +11,7 @@ import { api, type TrainResponse } from "../core/api";
 import type { HandLandmarks } from "../core/features";
 import type { LabelInfo } from "../core/labels";
 import { useHandTracker, type FrameData } from "../hooks/useHandTracker";
+import { SignGuideCard } from "./SignGuideCard";
 
 interface DataStudioViewProps {
   onModelUpdated: () => Promise<void>;
@@ -28,6 +29,7 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
   const [trainResult, setTrainResult] = useState<TrainResponse | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
+  const [isStaticMode, setIsStaticMode] = useState(false);
 
   const recordingRef = useRef(false);
   const bufferRef = useRef<HandLandmarks[]>([]);
@@ -39,6 +41,7 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
   const fetchLabels = useCallback(async () => {
     const res = await api.labels();
     setLabels(res.labels);
+    setIsStaticMode(Boolean(res.static_mode));
     if (!selectedLabelRef.current && res.labels.length > 0) {
       setSelectedLabel(res.labels[0]);
     }
@@ -138,7 +141,7 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
       <section className="flex flex-col border-b border-[var(--line)] lg:col-span-5 lg:border-b-0 lg:border-r">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-3 sm:px-6">
           <h1 className="text-[var(--text-body)] font-semibold text-[var(--ink)]">
-            샘플 수집기
+            내 손모양 촬영
           </h1>
           <div className="flex items-center gap-3 text-[var(--text-sm)] sm:gap-4">
             <button
@@ -170,7 +173,7 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
           {!isCameraActive && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-[var(--surface-muted)] px-5 py-6 text-center">
               <p className="text-[var(--text-body)] font-medium text-[var(--ink)]">
-                94차원 방향 인지 샘플을 수집합니다
+                내 손모양을 촬영해 인식 정확도를 높일 수 있습니다
               </p>
               <button
                 onClick={startCamera}
@@ -178,7 +181,7 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
                 className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-[2px] bg-[var(--ink)] px-5 py-2.5 text-[var(--text-sm)] font-semibold text-white transition-colors duration-150 hover:bg-[var(--accent)]"
               >
                 <Camera className="h-4 w-4" />
-                {isModelLoading ? "불러오는 중..." : "웹캠 켜기"}
+                {isModelLoading ? "카메라 준비 중..." : "카메라 켜기"}
               </button>
             </div>
           )}
@@ -193,16 +196,18 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
 
           {isRecording && (
             <div className="absolute bottom-0 left-0 right-0 bg-[var(--accent)] px-4 py-2 text-center text-[var(--text-sm)] font-semibold text-white tabular">
-              녹화 중 ({selectedLabel?.symbol}) {capturedCount} / {targetFrames} 프레임
+              촬영 중 ({selectedLabel?.symbol}) {capturedCount} / {targetFrames}장
             </div>
           )}
         </div>
 
         {/* Capture Controls */}
+        {selectedLabel && <SignGuideCard symbol={selectedLabel.symbol} compact />}
+
         <div className="border-b border-[var(--line)] bg-[var(--surface)] px-4 py-4 sm:px-6">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="text-[var(--text-sm)] text-[var(--ink-muted)]">선택된 라벨</div>
+              <div className="text-[var(--text-sm)] text-[var(--ink-muted)]">선택한 글자</div>
               <div className="mt-0.5 flex items-baseline gap-2.5">
                 <span className="font-display text-2xl font-bold text-[var(--ink)]">
                   {selectedLabel?.symbol ?? "—"}
@@ -214,15 +219,15 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
             </div>
 
             <label className="flex flex-col text-right text-[var(--text-sm)] text-[var(--ink-muted)]">
-              <span>캡처 프레임</span>
+              <span>촬영 횟수</span>
               <select
                 value={targetFrames}
                 onChange={(e) => setTargetFrames(Number(e.target.value))}
                 className="mt-1 min-h-[38px] rounded-[2px] border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1.5 text-[var(--text-sm)] text-[var(--ink)] tabular"
               >
-                <option value={20}>20 프레임</option>
-                <option value={30}>30 프레임</option>
-                <option value={50}>50 프레임</option>
+                <option value={20}>20장</option>
+                <option value={30}>30장</option>
+                <option value={50}>50장</option>
               </select>
             </label>
           </div>
@@ -232,7 +237,7 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
             disabled={!isCameraActive || !selectedLabel || isRecording || countdown !== null}
             className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[2px] bg-[var(--accent)] px-4 py-2.5 text-[var(--text-sm)] font-semibold text-white transition-colors duration-150 hover:bg-[var(--accent-hover)] disabled:opacity-35"
           >
-            <Play className="h-4 w-4" /> 3초 후 자동 수집 시작
+            <Play className="h-4 w-4" /> 3초 후 자동 촬영 시작
           </button>
         </div>
 
@@ -240,10 +245,10 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
         <div className="flex-1 px-4 py-5 sm:px-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-[var(--text-body)] font-semibold text-[var(--ink)]">
-              원클릭 MLP 재학습
+              AI 다시 학습하기
             </h2>
             <span className="text-[var(--text-sm)] text-[var(--ink-muted)] tabular">
-              94D {totalV2}샘플 · {readyV2Classes}종 준비
+              내 촬영 {totalV2}장 · {readyV2Classes}개 글자 준비
             </span>
           </div>
 
@@ -254,16 +259,22 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
               className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[2px] bg-[var(--ink)] px-4 py-2.5 text-[var(--text-sm)] font-semibold text-white transition-colors duration-150 hover:bg-[var(--accent)] disabled:opacity-35"
             >
               <RefreshCw className={`h-4 w-4 ${isTraining ? "animate-spin" : ""}`} />
-              {isTraining ? "학습 중..." : "자동 최적 학습"}
+              {isTraining ? "학습 중..." : "새로 학습하기"}
             </button>
             <button
               onClick={() => handleTrain("legacy15")}
               disabled={isTraining}
               className="min-h-[44px] rounded-[2px] border border-[var(--line-strong)] px-3.5 py-2.5 text-[var(--text-sm)] font-medium text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-muted)] disabled:opacity-35"
             >
-              15D 복원
+              기본 설정 복원
             </button>
           </div>
+
+          {isStaticMode && (
+            <p className="mt-3 border-l-2 border-[var(--accent)] pl-3 text-[var(--text-sm)] text-[var(--ink-muted)]">
+              현재 웹 배포(정적) 모드입니다. 개인 손모양 맞춤 저장은 상단 '따라하기 연습' 탭에서 바로 사용하실 수 있으며, 전체 AI 재학습은 로컬 서버 실행 시 활성화됩니다.
+            </p>
+          )}
 
           {statusMsg && (
             <p className="mt-4 border-l-2 border-[var(--accent)] pl-3 text-[var(--text-sm)] text-[var(--ink)]">
@@ -275,11 +286,13 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
             <div className="mt-5 border-t border-[var(--line)] pt-4 text-[var(--text-sm)] tabular">
               <div className="grid grid-cols-3 gap-2 border-b border-[var(--line)] pb-3">
                 <div>
-                  <div className="text-[var(--ink-muted)]">모드</div>
-                  <div className="mt-0.5 font-semibold">{trainResult.feature_mode}</div>
+                  <div className="text-[var(--ink-muted)]">인식 방식</div>
+                  <div className="mt-0.5 font-semibold">
+                    {trainResult.feature_mode === "enhanced94" ? "정밀 인식" : "기본 인식"}
+                  </div>
                 </div>
                 <div>
-                  <div className="text-[var(--ink-muted)]">CV 정확도</div>
+                  <div className="text-[var(--ink-muted)]">예상 정확도</div>
                   <div className="mt-0.5 font-semibold text-[var(--accent)]">
                     {trainResult.metrics.cv_accuracy !== null
                       ? `${(trainResult.metrics.cv_accuracy * 100).toFixed(1)}%`
@@ -287,14 +300,14 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
                   </div>
                 </div>
                 <div>
-                  <div className="text-[var(--ink-muted)]">클래스</div>
-                  <div className="mt-0.5 font-semibold">{trainResult.metrics.num_classes}종</div>
+                  <div className="text-[var(--ink-muted)]">학습된 글자</div>
+                  <div className="mt-0.5 font-semibold">{trainResult.metrics.num_classes}개</div>
                 </div>
               </div>
 
               {trainResult.metrics.top_confusions.length > 0 && (
                 <div className="mt-3">
-                  <div className="text-[var(--ink-muted)]">주요 혼동 쌍 (추가 수집 권장)</div>
+                  <div className="text-[var(--ink-muted)]">자주 헷갈리는 글자 (추가 촬영 추천)</div>
                   <ul className="mt-2 divide-y divide-[var(--line)]">
                     {trainResult.metrics.top_confusions.map((c, idx) => (
                       <li key={idx} className="flex justify-between py-1.5">
@@ -327,7 +340,7 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
         {/* Responsive Category Underline Tabs */}
         <div className="flex flex-col border-b border-[var(--line)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <h2 className="px-4 py-3 text-[var(--text-body)] font-semibold text-[var(--ink)] sm:px-0">
-            라벨 데이터셋 현황
+            글자별 촬영 현황
           </h2>
           <div className="grid grid-cols-3 border-t border-[var(--line)] text-[var(--text-sm)] tabular sm:flex sm:h-full sm:items-center sm:gap-5 sm:border-t-0">
             {(["consonant", "vowel", "control"] as const).map((cat) => (
@@ -340,7 +353,7 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
                     : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 }`}
               >
-                {cat === "consonant" ? "자음 19" : cat === "vowel" ? "모음 17" : "제어 3"}
+                {cat === "consonant" ? "자음 19" : cat === "vowel" ? "모음 17" : "기능 3"}
                 {category === cat && (
                   <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--accent)]" />
                 )}
@@ -400,9 +413,9 @@ export function DataStudioView({ onModelUpdated }: DataStudioViewProps) {
                         : "text-[var(--ink-muted)]"
                     }
                   >
-                    94D {item.v2_count}
+                    내 촬영 {item.v2_count}
                   </span>
-                  <span className="text-[var(--ink-muted)]">15D {item.legacy_count}</span>
+                  <span className="text-[var(--ink-muted)]">기본 {item.legacy_count}</span>
                 </div>
               </div>
             );

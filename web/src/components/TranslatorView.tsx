@@ -22,6 +22,7 @@ import {
 import { HangulAutomata } from "../core/hangulAutomata";
 import { isTtsSupported, speakKorean, stopSpeaking } from "../core/tts";
 import { useHandTracker, type FrameData } from "../hooks/useHandTracker";
+import { SignGuideCard } from "./SignGuideCard";
 
 interface TranslatorViewProps {
   weights: ModelWeights | null;
@@ -50,6 +51,8 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
   const [doubleConsonantShortcut, setDoubleConsonantShortcut] = useState(true);
   const [autoSpeakOnSpace, setAutoSpeakOnSpace] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showBeginnerGuide, setShowBeginnerGuide] = useState(true);
+  const [guideSymbol, setGuideSymbol] = useState("ㄱ");
 
   const [hud, setHud] = useState<{
     pred: PredictionResult | null;
@@ -183,7 +186,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
         {/* Viewport header strip */}
         <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-3 sm:px-6">
           <h1 className="text-[var(--text-body)] font-semibold text-[var(--ink)]">
-            수어 입력 뷰포트
+            카메라 화면
           </h1>
           <div className="flex items-center gap-3 text-[var(--text-sm)] tabular sm:gap-4">
             {isCameraActive && (
@@ -230,10 +233,10 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
                 <circle cx="24" cy="24" r="3" fill="#e1560d" />
               </svg>
               <p className="text-[var(--text-body)] font-medium text-[var(--ink)]">
-                브라우저에서 실시간으로 손 동작을 추적합니다
+                카메라로 손모양을 보여주면 한글로 바꿔드립니다
               </p>
               <p className="mt-1 hidden max-w-md text-[var(--text-sm)] text-[var(--ink-muted)] sm:block">
-                MediaPipe와 MLP 모델이 기기 내에서 직접 실행되며 웹캠 영상은 외부로 전송되지 않습니다.
+                모든 인식은 내 기기에서 바로 처리되며, 카메라 영상은 외부로 저장되지 않습니다.
               </p>
               <button
                 onClick={startCamera}
@@ -241,7 +244,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
                 className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-[2px] bg-[var(--accent)] px-5 py-2.5 text-[var(--text-sm)] font-semibold text-white transition-colors duration-150 hover:bg-[var(--accent-hover)] disabled:opacity-40 sm:mt-5"
               >
                 <Camera className="h-4 w-4" />
-                {isModelLoading ? "MediaPipe 불러오는 중..." : "웹캠 시작하기"}
+                {isModelLoading ? "카메라 준비 중..." : "카메라 켜기"}
               </button>
               {error && (
                 <p className="mt-3 text-[var(--text-sm)] text-[var(--danger)]">{error}</p>
@@ -261,7 +264,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
 
           <div className="grid grid-cols-1 divide-y divide-[var(--line)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             <div className="flex items-center justify-between px-4 py-3 sm:block sm:px-6 sm:py-3.5">
-              <div className="text-[var(--text-sm)] text-[var(--ink-muted)]">인식 자소</div>
+              <div className="text-[var(--text-sm)] text-[var(--ink-muted)]">인식된 글자</div>
               <div className="flex items-baseline gap-2.5 sm:mt-1">
                 <span className="font-display text-2xl font-bold text-[var(--ink)]">
                   {hud.pred ? hud.pred.symbol : "—"}
@@ -273,7 +276,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
             </div>
 
             <div className="flex items-center justify-between px-4 py-3 sm:block sm:px-5 sm:py-3.5">
-              <div className="text-[var(--text-sm)] text-[var(--ink-muted)]">상위 후보</div>
+              <div className="text-[var(--text-sm)] text-[var(--ink-muted)]">비슷한 글자</div>
               <div className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-[var(--text-sm)] tabular text-[var(--ink)] sm:mt-2 sm:justify-start">
                 {hud.pred ? (
                   hud.pred.topK.map((item, i) => (
@@ -285,14 +288,14 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
                     </span>
                   ))
                 ) : (
-                  <span className="text-[var(--ink-muted)]">신호 없음</span>
+                  <span className="text-[var(--ink-muted)]">손을 보여주세요</span>
                 )}
               </div>
             </div>
 
             <div className="flex items-center justify-between px-4 py-3 sm:block sm:px-6 sm:py-3.5">
               <div className="flex items-center gap-2 text-[var(--text-sm)] text-[var(--ink-muted)] sm:justify-between">
-                <span>입력 유지</span>
+                <span>입력 진행</span>
                 <span className="tabular font-medium text-[var(--ink)]">
                   {Math.round(hud.gate.progress * 100)}%
                 </span>
@@ -318,7 +321,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
           >
             <span className="flex items-center gap-2">
               <SlidersHorizontal className="h-4 w-4 text-[var(--ink-muted)]" />
-              인식 민감도 및 오토마타 설정
+              인식 및 입력 설정
             </span>
             <span className="text-[var(--ink-muted)]">{showSettings ? "접기" : "펼치기"}</span>
           </button>
@@ -327,8 +330,8 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
             <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 border-t border-[var(--line)] pt-4 sm:grid-cols-2">
               <label className="flex flex-col gap-2 text-[var(--text-sm)]">
                 <div className="flex justify-between">
-                  <span className="text-[var(--ink-muted)]">입력 유지 시간</span>
-                  <span className="tabular font-medium">{holdDurationMs}ms</span>
+                  <span className="text-[var(--ink-muted)]">글자 입력 대기 시간</span>
+                  <span className="tabular font-medium">{(holdDurationMs / 1000).toFixed(2)}초</span>
                 </div>
                 <input
                   type="range"
@@ -343,7 +346,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
 
               <label className="flex flex-col gap-2 text-[var(--text-sm)]">
                 <div className="flex justify-between">
-                  <span className="text-[var(--ink-muted)]">최소 신뢰도</span>
+                  <span className="text-[var(--ink-muted)]">인식 정확도 기준</span>
                   <span className="tabular font-medium">{Math.round(confidenceThreshold * 100)}%</span>
                 </div>
                 <input
@@ -359,7 +362,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
 
               <label className="flex flex-col gap-2 text-[var(--text-sm)]">
                 <div className="flex justify-between">
-                  <span className="text-[var(--ink-muted)]">손 움직임 허용치</span>
+                  <span className="text-[var(--ink-muted)]">손 흔들림 허용</span>
                   <span className="tabular font-medium">{velocityThreshold.toFixed(3)}</span>
                 </div>
                 <input
@@ -450,7 +453,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
                 </>
               ) : (
                 <p className="text-[var(--text-body)] font-normal text-[var(--ink-muted)]">
-                  수어 동작을 유지하거나 아래 자소 키패드를 눌러 실시간 한글 조합을 확인하세요.
+                  손모양을 잠시 유지하거나, 아래 글자를 눌러 한글이 어떻게 만들어지는지 확인해 보세요.
                 </p>
               )}
             </div>
@@ -504,8 +507,16 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
 
         {/* Responsive 1px Hairline Key Matrix (6 cols on mobile -> 9 cols on sm+) */}
         <div className="border-t border-[var(--line)] bg-[var(--bg)]">
-          <div className="flex items-center justify-between px-4 py-2.5 text-[var(--text-sm)] sm:px-6">
-            <span className="text-[var(--ink-muted)]">가상 자소 입력</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[var(--text-sm)] sm:px-6">
+            <div className="flex items-center gap-3">
+              <span className="text-[var(--ink-muted)]">손모양 가이드 · 눌러보기</span>
+              <button
+                onClick={() => setShowBeginnerGuide((v) => !v)}
+                className="font-medium text-[var(--accent)] underline underline-offset-4 transition-opacity duration-150 hover:opacity-75"
+              >
+                {showBeginnerGuide ? "그림 숨기기" : "그림 보기"}
+              </button>
+            </div>
             <button
               onClick={() => commitSymbol("space")}
               className="py-1 font-medium text-[var(--ink)] underline underline-offset-4 transition-opacity duration-150 hover:opacity-70"
@@ -513,12 +524,24 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
               띄어쓰기 (Space)
             </button>
           </div>
+
+          {showBeginnerGuide && <SignGuideCard symbol={guideSymbol} compact />}
+
           <div className="grid grid-cols-6 gap-px border-t border-[var(--line)] bg-[var(--line)] sm:grid-cols-9">
             {QUICK_JAMO.map((j) => (
               <button
                 key={j}
-                onClick={() => commitSymbol(j)}
-                className="flex h-12 items-center justify-center bg-[var(--surface)] text-[var(--text-body)] font-medium text-[var(--ink)] transition-colors duration-100 hover:bg-[var(--surface-muted)] active:bg-[var(--accent)] active:text-white sm:h-11"
+                onMouseEnter={() => setGuideSymbol(j)}
+                onFocus={() => setGuideSymbol(j)}
+                onClick={() => {
+                  setGuideSymbol(j);
+                  commitSymbol(j);
+                }}
+                className={`flex h-12 items-center justify-center text-[var(--text-body)] font-medium transition-colors duration-100 sm:h-11 ${
+                  showBeginnerGuide && guideSymbol === j
+                    ? "bg-[var(--accent-soft)] text-[var(--ink)]"
+                    : "bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+                } active:bg-[var(--accent)] active:text-white`}
               >
                 {j}
               </button>
