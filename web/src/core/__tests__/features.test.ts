@@ -5,6 +5,7 @@ import {
   extractEnhanced94Features,
   extractLegacy15Features,
   LEGACY_DIM,
+  mirrorLandmarksX,
   type HandLandmarks,
 } from "../features";
 import { BrowserMLPClassifier, HoldToCommitGate, type ModelWeights } from "../classifier";
@@ -54,6 +55,29 @@ describe("Feature Extraction (94-dim & 15-dim)", () => {
     const a = syntheticOpenHand();
     const b: HandLandmarks = a.map(([x, y, z]) => [x + 0.1, y, z]);
     expect(computeHandVelocity(a, b)).toBeCloseTo(0.1, 4);
+  });
+
+  it("mirrors X coordinates cleanly for left-handed normalization", () => {
+    const right = syntheticOpenHand();
+    const mirrored = mirrorLandmarksX(right);
+    expect(mirrored.length).toBe(21);
+    expect(mirrored[0][0]).toBeCloseTo(1 - right[0][0], 6);
+
+    // Joint angles remain identical after X-mirroring
+    const legR = extractLegacy15Features(right);
+    const legM = extractLegacy15Features(mirrored);
+    for (let i = 0; i < LEGACY_DIM; i++) {
+      expect(Math.abs(legR[i] - legM[i])).toBeLessThan(1e-3);
+    }
+
+    // Palm normal flips sign when mirrored once, and double-mirror restores exact 94-dim features
+    const enhR = extractEnhanced94Features(right);
+    const enhM = extractEnhanced94Features(mirrored);
+    const enhMM = extractEnhanced94Features(mirrorLandmarksX(mirrored));
+    expect(Math.sign(enhR[17])).toBe(-Math.sign(enhM[17]));
+    for (let i = 0; i < ENHANCED_DIM; i++) {
+      expect(Math.abs(enhR[i] - enhMM[i])).toBeLessThan(1e-4);
+    }
   });
 });
 

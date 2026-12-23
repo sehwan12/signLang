@@ -16,8 +16,15 @@ const NAV_ITEMS: Array<{ id: Tab; label: string }> = [
   { id: "studio", label: "내 수어 학습" },
 ];
 
+function getInitialTab(): Tab {
+  if (typeof window === "undefined") return "translate";
+  const param = new URLSearchParams(window.location.search).get("tab");
+  if (param === "coach" || param === "studio" || param === "translate") return param;
+  return "translate";
+}
+
 export function App() {
-  const [tab, setTab] = useState<Tab>("translate");
+  const [tab, setTab] = useState<Tab>(getInitialTab);
   const [weights, setWeights] = useState<ModelWeights | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPrivacy, setShowPrivacy] = useState(false);

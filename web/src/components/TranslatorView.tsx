@@ -19,6 +19,7 @@ import {
   type ModelWeights,
   type PredictionResult,
 } from "../core/classifier";
+import { mirrorLandmarksX } from "../core/features";
 import { HangulAutomata } from "../core/hangulAutomata";
 import { isTtsSupported, speakKorean, stopSpeaking } from "../core/tts";
 import { useHandTracker, type FrameData } from "../hooks/useHandTracker";
@@ -38,6 +39,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
   const gateRef = useRef(new HoldToCommitGate());
   const lastHudPushRef = useRef(0);
   const emaConfRef = useRef(0);
+  const emaMlpMsRef = useRef(0);
 
   const [text, setText] = useState("");
   const [composing, setComposing] = useState("");
@@ -52,6 +54,9 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
   const [velocityThreshold, setVelocityThreshold] = useState(0.035);
   const [doubleConsonantShortcut, setDoubleConsonantShortcut] = useState(true);
   const [autoSpeakOnSpace, setAutoSpeakOnSpace] = useState(false);
+  const [leftHandMode, setLeftHandMode] = useState(false);
+  const [mirrorCamera, setMirrorCamera] = useState(true);
+  const [mlpMs, setMlpMs] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [showBeginnerGuide, setShowBeginnerGuide] = useState(true);
   const [guideSymbol, setGuideSymbol] = useState("ㄱ");
@@ -113,7 +118,17 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
         return;
       }
 
-      const pred = classifier.predictLandmarks(frame.landmarks);
+      const effectiveLandmarks = leftHandMode
+        ? mirrorLandmarksX(frame.landmarks)
+        : frame.landmarks;
+      const t0 = performance.now();
+      const pred = classifier.predictLandmarks(effectiveLandmarks);
+      const inferMs = performance.now() - t0;
+      emaMlpMsRef.current =
+        emaMlpMsRef.current === 0
+          ? inferMs
+          : 0.2 * inferMs + 0.8 * emaMlpMsRef.current;
+
       const gate = gateRef.current.update(pred, frame.velocity, frame.timestampMs, {
         holdDurationMs,
         cooldownMs: 450,
@@ -129,12 +144,14 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
       if (gate.committedSymbol) {
         commitSymbol(gate.committedSymbol);
         lastHudPushRef.current = frame.timestampMs;
+        setMlpMs(Math.round(emaMlpMsRef.current * 100) / 100);
         setHud({ pred: { ...pred, confidence: emaConfRef.current }, gate });
         return;
       }
 
       if (frame.timestampMs - lastHudPushRef.current >= 120) {
         lastHudPushRef.current = frame.timestampMs;
+        setMlpMs(Math.round(emaMlpMsRef.current * 100) / 100);
         setHud({ pred: { ...pred, confidence: emaConfRef.current }, gate });
       }
     },
@@ -143,6 +160,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
       commitSymbol,
       confidenceThreshold,
       holdDurationMs,
+      leftHandMode,
       velocityThreshold,
     ]
   );
@@ -154,6 +172,7 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
     isModelLoading,
     error,
     fps,
+    landmarkerMs,
     startCamera,
     stopCamera,
   } = useHandTracker(handleFrame);
@@ -207,8 +226,16 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
             카메라 화면
           </h1>
           <div className="flex items-center gap-3 text-[var(--text-sm)] tabular sm:gap-4">
+            {leftHandMode && (
+              <span className="border border-[var(--line)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+                왼손 모드
+              </span>
+            )}
             {isCameraActive && (
               <>
+                <span className="hidden text-[var(--ink-muted)] sm:inline">
+                  MP {landmarkerMs.toFixed(1)}ms · MLP {mlpMs.toFixed(2)}ms
+                </span>
                 <span className="text-[var(--ink-muted)]">{fps} FPS</span>
                 <button
                   onClick={stopCamera}
@@ -227,11 +254,13 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
             ref={videoRef}
             playsInline
             muted
-            className="h-full w-full -scale-x-100 object-cover"
+            className={`h-full w-full object-cover ${mirrorCamera ? "-scale-x-100" : ""}`}
           />
           <canvas
             ref={canvasRef}
-            className="pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-cover"
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
+              mirrorCamera ? "-scale-x-100" : ""
+            }`}
           />
 
           {!isCameraActive && (
@@ -412,6 +441,24 @@ export function TranslatorView({ weights }: TranslatorViewProps) {
                     className="h-4 w-4 accent-[var(--accent)]"
                   />
                   띄어쓰기마다 직전 단어 자동 읽기
+                </label>
+                <label className="flex cursor-pointer items-center gap-2.5 text-[var(--ink)]">
+                  <input
+                    type="checkbox"
+                    checked={leftHandMode}
+                    onChange={(e) => setLeftHandMode(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--accent)]"
+                  />
+                  왼손 모드 (좌표 좌우 반전 정규화)
+                </label>
+                <label className="flex cursor-pointer items-center gap-2.5 text-[var(--ink)]">
+                  <input
+                    type="checkbox"
+                    checked={mirrorCamera}
+                    onChange={(e) => setMirrorCamera(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--accent)]"
+                  />
+                  카메라 거울 모드 (화면 좌우 반전)
                 </label>
               </div>
             </div>

@@ -122,6 +122,11 @@ export function extractEnhanced94Features(landmarks: HandLandmarks): Float32Arra
   return out;
 }
 
+/** Mirror X coordinates across x=0.5 so left-hand landmarks match right-hand geometry. */
+export function mirrorLandmarksX(landmarks: HandLandmarks): HandLandmarks {
+  return landmarks.map(([x, y, z]) => [1 - x, y, z]);
+}
+
 /** Compute mean L2 displacement between two consecutive landmark frames (for Velocity Gate). */
 export function computeHandVelocity(prev: HandLandmarks | null, curr: HandLandmarks): number {
   if (!prev || prev.length !== 21 || curr.length !== 21) return 0;

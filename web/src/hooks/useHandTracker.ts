@@ -15,6 +15,7 @@ export interface FrameData {
   landmarks: HandLandmarks | null;
   velocity: number;
   timestampMs: number;
+  detectMs: number;
 }
 
 export interface UseHandTrackerReturn {
@@ -24,6 +25,7 @@ export interface UseHandTrackerReturn {
   isModelLoading: boolean;
   error: string | null;
   fps: number;
+  landmarkerMs: number;
   startCamera: () => Promise<void>;
   stopCamera: () => void;
 }
@@ -45,6 +47,8 @@ export function useHandTracker(
   const [isModelLoading, setIsModelLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fps, setFps] = useState(0);
+  const [landmarkerMs, setLandmarkerMs] = useState(0);
+  const emaDetectMsRef = useRef(0);
 
   const ensureLandmarker = useCallback(async () => {
     if (landmarkerRef.current) return landmarkerRef.current;
@@ -87,8 +91,10 @@ export function useHandTracker(
       videoRef.current.srcObject = null;
     }
     prevLandmarksRef.current = null;
+    emaDetectMsRef.current = 0;
     setIsCameraActive(false);
     setFps(0);
+    setLandmarkerMs(0);
   }, []);
 
   const startCamera = useCallback(async () => {
@@ -119,7 +125,13 @@ export function useHandTracker(
 
         if (v.readyState >= 2 && v.currentTime !== lastVideoTime) {
           lastVideoTime = v.currentTime;
+          const t0 = performance.now();
           const res = landmarker.detectForVideo(v, now);
+          const detectMs = performance.now() - t0;
+          emaDetectMsRef.current =
+            emaDetectMsRef.current === 0
+              ? detectMs
+              : 0.2 * detectMs + 0.8 * emaDetectMsRef.current;
 
           if (canvas) {
             if (canvas.width !== v.videoWidth || canvas.height !== v.videoHeight) {
@@ -167,15 +179,16 @@ export function useHandTracker(
             const raw: HandLandmarks = res.landmarks[0].map((p) => [p.x, p.y, p.z]);
             const velocity = computeHandVelocity(prevLandmarksRef.current, raw);
             prevLandmarksRef.current = raw;
-            onFrameRef.current({ landmarks: raw, velocity, timestampMs: now });
+            onFrameRef.current({ landmarks: raw, velocity, timestampMs: now, detectMs });
           } else {
             prevLandmarksRef.current = null;
-            onFrameRef.current({ landmarks: null, velocity: 0, timestampMs: now });
+            onFrameRef.current({ landmarks: null, velocity: 0, timestampMs: now, detectMs });
           }
 
           frameCount++;
           if (now - lastFpsTick >= 1000) {
             setFps(Math.round((frameCount * 1000) / (now - lastFpsTick)));
+            setLandmarkerMs(Math.round(emaDetectMsRef.current * 10) / 10);
             frameCount = 0;
             lastFpsTick = now;
           }
@@ -206,6 +219,7 @@ export function useHandTracker(
     isModelLoading,
     error,
     fps,
+    landmarkerMs,
     startCamera,
     stopCamera,
   };
