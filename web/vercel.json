@@ -18,7 +18,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|guides/|assets/|model_weights\\.json).*)",
+      "source": "/((?!api/|guides/|assets/|model_weights\\.json|favicon\\.svg|site\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ]

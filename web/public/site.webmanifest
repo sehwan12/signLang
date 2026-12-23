@@ -1,0 +1,17 @@
+{
+  "name": "손말 — 실시간 한국어 수어 번역 및 따라하기 코치",
+  "short_name": "손말",
+  "description": "카메라로 한국어 수어(지문자)를 실시간 번역하고 5단계 커리큘럼으로 따라 배우는 온디바이스 웹 서비스",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f3f0",
+  "theme_color": "#f3f3f0",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

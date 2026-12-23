@@ -7,6 +7,7 @@ import { resetLearningProgress } from "./core/drills";
 import { CoachView } from "./components/CoachView";
 import { DataStudioView } from "./components/DataStudioView";
 import { TranslatorView } from "./components/TranslatorView";
+import { BrandLogo } from "./components/BrandLogo";
 
 type Tab = "translate" | "coach" | "studio";
 
@@ -59,9 +60,10 @@ export function App() {
                 e.preventDefault();
                 setTab("translate");
               }}
-              className="font-display text-lg font-bold tracking-tight text-[var(--ink)]"
+              aria-label="손말 홈으로 이동"
+              className="inline-flex items-center"
             >
-              손말
+              <BrandLogo />
             </a>
 
             {/* Mobile compact status */}
