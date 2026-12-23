@@ -273,7 +273,7 @@ export function CoachView({ weights }: CoachViewProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `signlang-calibration-${calibration.featureMode}.json`;
+    a.download = `sonmal-calibration-${calibration.featureMode}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

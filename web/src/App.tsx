@@ -49,7 +49,7 @@ export function App() {
               }}
               className="font-display text-lg font-bold tracking-tight text-[var(--ink)]"
             >
-              SignLang
+              손말
             </a>
 
             {/* Mobile compact status */}
