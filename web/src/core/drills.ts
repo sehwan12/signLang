@@ -1,5 +1,7 @@
 /**
- * Korean Hangul syllable decomposer & structured Coach drill curricula.
+ * Korean Hangul syllable decomposer & 5-stage KSL fingerspelling curriculum.
+ * Grounded in National Institute of Korean Language (국립국어원) fingerspelling pedagogy
+ * and Motor Learning Guidance Fading principles.
  */
 
 const CHOSUNG = [
@@ -80,6 +82,66 @@ export function decomposeHangul(word: string): SyllableDrillStep[] {
   return steps;
 }
 
+export type StageGuideMode = "full" | "summary" | "faded";
+
+export interface LearningStage {
+  id: number;
+  shortTitle: string;
+  title: string;
+  description: string;
+  kind: "jamo" | "mixed" | "word";
+  guideMode: StageGuideMode;
+  items: string[];
+}
+
+export const LEARNING_STAGES: LearningStage[] = [
+  {
+    id: 1,
+    shortTitle: "1단계",
+    title: "입문 · 쉬운 자음",
+    description: "글자 모양을 그대로 본떠 손가락 부담이 적은 기초 자음 5개를 먼저 익힙니다.",
+    kind: "jamo",
+    guideMode: "full",
+    items: ["ㄱ", "ㄴ", "ㅁ", "ㅅ", "ㅇ"],
+  },
+  {
+    id: 2,
+    shortTitle: "2단계",
+    title: "기초 · 기본 모음",
+    description: "손가락 방향(위·아래·앞·옆)과 손바닥 앞/뒷면 감각을 잡는 기본 모음 6개입니다.",
+    kind: "jamo",
+    guideMode: "full",
+    items: ["ㅏ", "ㅓ", "ㅗ", "ㅜ", "ㅡ", "ㅣ"],
+  },
+  {
+    id: 3,
+    shortTitle: "3단계",
+    title: "중급 · 응용 자음",
+    description: "손가락을 더 펴거나 굽혀 모양을 확장하는 나머지 자음 9개를 연습합니다.",
+    kind: "jamo",
+    guideMode: "summary",
+    items: ["ㄷ", "ㄹ", "ㅂ", "ㅈ", "ㅎ", "ㅋ", "ㅌ", "ㅍ", "ㅊ"],
+  },
+  {
+    id: 4,
+    shortTitle: "4단계",
+    title: "심화 · 복합 모음과 변별",
+    description: "비슷해서 헷갈리기 쉬운 모음과 방향 차이를 그림 힌트 없이 스스로 구분해 봅니다.",
+    kind: "mixed",
+    guideMode: "faded",
+    items: ["ㅑ", "ㅕ", "ㅛ", "ㅠ", "ㅐ", "ㅔ", "ㅚ", "ㅟ", "ㅢ"],
+  },
+  {
+    id: 5,
+    shortTitle: "5단계",
+    title: "실전 · 단어와 이름 쓰기",
+    description: "익힌 자음과 모음을 이어 완성된 한글 단어와 내 이름을 손으로 써봅니다.",
+    kind: "word",
+    guideMode: "faded",
+    items: ["가나", "한글", "사과", "안녕", "감사", "앉아"],
+  },
+];
+
 export interface ConfusionPairDrill {
   id: string;
   title: string;
@@ -92,33 +154,75 @@ export const CONFUSION_PAIR_DRILLS: ConfusionPairDrill[] = [
     id: "a-o",
     title: "ㅏ / ㅗ",
     pair: ["ㅏ", "ㅗ"],
-    tip: "검지 방향은 같지만 손바닥이 앞(ㅏ)인지 옆/위(ㅗ)인지로 구분합니다.",
+    tip: "손가락 모양은 같고 손바닥이 앞(ㅏ)인지 손등이 앞(ㅗ)인지로 구분합니다.",
   },
   {
     id: "yu-s",
     title: "ㅠ / ㅅ",
     pair: ["ㅠ", "ㅅ"],
-    tip: "두 손가락 모양이 유사하므로 손목 기울기와 손등 각도를 또렷하게 유지하세요.",
-  },
-  {
-    id: "yeo-ye",
-    title: "ㅕ / ㅖ",
-    pair: ["ㅕ", "ㅖ"],
-    tip: "손가락 끝 간격과 펼침 각도를 명확히 벌려 구분합니다.",
+    tip: "손등이 앞을 보게 유지하며 두 손가락 간격과 각도를 또렷이 구분하세요.",
   },
   {
     id: "g-n",
     title: "ㄱ / ㄴ",
     pair: ["ㄱ", "ㄴ"],
-    tip: "검지와 엄지가 이루는 직각 방향이 아래(ㄱ)인지 위(ㄴ)인지 확인하세요.",
+    tip: "엄지와 검지가 이루는 직각이 아래(ㄱ)인지 위(ㄴ)인지 확인하세요.",
   },
 ];
 
 export const PRESET_WORD_DRILLS: Array<{ word: string; hint: string }> = [
+  { word: "가나", hint: "받침 없는 가장 쉬운 두 글자" },
   { word: "한글", hint: "초성·중성·종성 기본 조합" },
   { word: "사과", hint: "받침 없는 글자와 복합 모음(ㅘ)" },
   { word: "안녕", hint: "ㄴ·ㅇ 받침 반복 연습" },
   { word: "감사", hint: "ㅁ 받침과 ㅅ 자음 연결" },
   { word: "앉아", hint: "겹받침(ㄵ) 분해 연습" },
-  { word: "우유", hint: "ㅜ·ㅠ 모음 방향 구분" },
 ];
+
+export type LearningProgress = Record<number, string[]>;
+
+const PROGRESS_KEY = "sonmal-learning-progress-v1";
+
+export function loadLearningProgress(): LearningProgress {
+  if (typeof localStorage === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as LearningProgress;
+    return typeof parsed === "object" && parsed !== null ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function markStageItemDone(
+  current: LearningProgress,
+  stageId: number,
+  item: string
+): LearningProgress {
+  const existing = current[stageId] ?? [];
+  if (existing.includes(item)) return current;
+  const next: LearningProgress = {
+    ...current,
+    [stageId]: [...existing, item],
+  };
+  if (typeof localStorage !== "undefined") {
+    try {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+  return next;
+}
+
+export function resetLearningProgress(): LearningProgress {
+  if (typeof localStorage !== "undefined") {
+    try {
+      localStorage.removeItem(PROGRESS_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  return {};
+}
