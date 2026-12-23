@@ -5,7 +5,7 @@ interface BrandLogoProps {
 
 export function BrandLogo({ size = 26, showWordmark = true }: BrandLogoProps) {
   return (
-    <span className="inline-flex items-center gap-2.5 select-none">
+    <span className="inline-flex items-center gap-2 select-none">
       <svg
         width={size}
         height={size}
@@ -14,33 +14,13 @@ export function BrandLogo({ size = 26, showWordmark = true }: BrandLogoProps) {
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect width="32" height="32" rx="4" fill="#141413" />
-        {/* Angled thumb on left */}
-        <rect
-          x="5.6"
-          y="14.2"
-          width="3.2"
-          height="8.8"
-          rx="1.6"
-          transform="rotate(-38 7.2 18.6)"
-          fill="#F3F3F0"
-        />
-        {/* 4 fingers (index, middle, ring, pinky) */}
-        <rect x="10.2" y="8.0" width="2.7" height="10.5" rx="1.35" fill="#F3F3F0" />
-        <rect x="13.7" y="6.0" width="2.7" height="12.5" rx="1.35" fill="#F3F3F0" />
-        <rect x="17.2" y="7.4" width="2.7" height="11.1" rx="1.35" fill="#F3F3F0" />
-        <rect x="20.7" y="10.4" width="2.7" height="8.6" rx="1.35" fill="#F3F3F0" />
-        {/* Rounded palm base */}
         <path
-          d="M10.2 16.5 H23.4 V20.5 C23.4 24.1 20.6 26.5 16.8 26.5 C12.8 26.5 9.8 24.0 9.6 20.4 L8.4 18.2 L10.2 16.5 Z"
-          fill="#F3F3F0"
+          d="M4.5 20.5 C5 11.2 11.2 4.8 21.5 4.5 C16.8 9.2 14.4 13.2 14.2 17.2 C10.4 17.6 7.2 18.8 4.5 20.5 Z"
+          fill="#141413"
         />
-        {/* Signal Orange speech arc */}
         <path
-          d="M23.5 5.2 C25.8 6.1 27.1 8.0 27.4 10.3"
-          stroke="#E1560D"
-          strokeWidth="2.2"
-          strokeLinecap="round"
+          d="M27.5 11.5 C27 20.8 20.8 27.2 10.5 27.5 C15.2 22.8 17.6 18.8 17.8 14.8 C21.6 14.4 24.8 13.2 27.5 11.5 Z"
+          fill="#E1560D"
         />
       </svg>
 
