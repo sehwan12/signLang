@@ -8,7 +8,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12+-009688?logo=fastapi&logoColor=white)](./server)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-WASM%2FWebGL-0097A7)](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
 [![Privacy](https://img.shields.io/badge/Vision-On--Device%20(No%20Video%20Upload)-4CAF50)](#개인정보-보호-및-보안-설계)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 
 [아키텍처](#시스템-아키텍처-및-기술-의사결정) · [v1 → v2 고도화](#v1--v2-고도화-요약) · [성능 및 한계](#모델-평가-지표-및-범위-한계) · [빠른 시작](#빠른-시작-v2) · [보안 설계](#개인정보-보호-및-보안-설계)
 
@@ -220,7 +220,7 @@ signLang/
 ├── docs/
 │   ├── assets/                   # v2 3개 탭 UI 스크린샷
 │   └── v1-archive.md             # [1차 개발] OpenCV + MediaPipe + KNN 상세 기록 및 시연 GIF
-├── LICENSE                       # MIT License
+├── LICENSE                       # GNU GPL v3.0 License
 ├── KNN/                          # [1차 개발] 한국어 지문자 KNN 프로토타입 및 dataset.csv
 ├── EnglishSign/                  # [1차 개발] 영어 지문자 KNN 프로토타입
 ├── sign_language_data/           # 수어 가이드 이미지
@@ -256,4 +256,4 @@ signLang/
 
 ## 라이선스
 
-이 프로젝트는 [MIT License](./LICENSE)를 따릅니다.
+이 프로젝트는 [GNU General Public License v3.0 (GPL-3.0)](./LICENSE)을 따릅니다.
